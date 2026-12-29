@@ -1,3 +1,4 @@
+import 'package:equipment_loan_v1_starter_app/widgets/catalogue_screen.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
 import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/desk_tile.dart';
@@ -133,65 +134,35 @@ class _LoanDeskState extends State<LoanDesk> {
     }
   }
 
-  Future<void> save(List<Loan> updated) async {
-    if (storage == null || saving) return;
-
+  Future<bool> save(List<Loan> updated) async {
+    if (storage == null || saving) return false;
     setState(() => saving = true);
-
     try {
       await storage!.saveLoans(updated);
-
-      if (!mounted) return;
-
+      if (!mounted) return true;
       setState(() {
         loans.clear();
         loans.addAll(updated);
       });
+      return true;
     } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save the change. Try again.')),
-      );
-    } finally {
       if (mounted) {
-        setState(() => saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save the change. Try again.'),
+          ),
+        );
       }
+      return false;
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
-  Future<void> borrow(String itemId) async {
-    if (saving || isOnLoan(itemId)) return;
-    final userId = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Select a user'),
-        children: [
-          if (users.isEmpty) const Text('Add a user first.'),
-          for (final user in users.entries)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, user.key),
-              child: Text('${user.value} · ${user.key}'),
-            ),
-        ],
-      ),
-    );
-    if (userId == null || !mounted) return;
-    final problem = loanProblem(loans, itemId, userId);
-    if (problem != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(problem)));
-      return;
-    }
-    final borrowedDateTime = DateTime.now();
-    final loan = Loan(
-      userId: userId,
-      itemId: itemId,
-      borrowedDateTime: borrowedDateTime,
-      dueDateTime: borrowedDateTime.add(const Duration(hours: 48)),
-    );
-    await save([...loans, loan]);
-    if (mounted) Navigator.maybePop(context);
+  Future<bool> borrow(Loan loan) async {
+    if (!users.containsKey(loan.userId)) return false;
+    if (loanProblem(loans, loan.itemId, loan.userId) != null) return false;
+    return await save([...loans, loan]);
   }
 
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
@@ -200,35 +171,6 @@ class _LoanDeskState extends State<LoanDesk> {
     if (saving) return;
     await save(loans.where((entry) => entry.itemId != loan.itemId).toList());
     if (mounted) Navigator.maybePop(context);
-  }
-
-  Widget buildCatalogue() {
-    // Convert the map entries to a list once before building
-    final entries = equipment.entries.toList();
-
-    return ListView.builder(
-      padding: EdgeInsets.all(12),
-      itemCount: entries.length,
-      itemBuilder: (context, index) {
-        var item = entries[index];
-        return Card(
-          child: ListTile(
-            title: Text(item.value),
-
-            subtitle: Text(
-              '${item.key} · ${isOnLoan(item.key) ? 'On loan' : 'Available'}',
-            ),
-
-            trailing: TextButton(
-              onPressed: saving || storage == null || isOnLoan(item.key)
-                  ? null
-                  : () => borrow(item.key),
-              child: const Text('Borrow'),
-            ),
-          ),
-        );
-      },
-    );
   }
 
   Widget buildLoans() {
@@ -300,7 +242,19 @@ class _LoanDeskState extends State<LoanDesk> {
             title: 'Catalogue',
             subtitle: '$available of ${equipment.length} items available',
             icon: Icons.inventory_2,
-            onTap: () => openScreen('Catalogue', buildCatalogue()),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CatalogueScreen(
+                    equipment: equipment,
+                    users: users,
+                    loans: loans,
+                    onBorrow: borrow,
+                  ),
+                ),
+              );
+            },
           ),
           DeskTile(
             title: 'Active loans',
