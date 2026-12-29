@@ -51,6 +51,13 @@ class _MainAppState extends State<MainApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: colours,
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: colours.primary,
+            foregroundColor: colours.onPrimary,
+            minimumSize: const Size(0, 48),
+          ),
+        ),
         appBarTheme: AppBarThemeData(
           backgroundColor: darkMode ? const Color(0xff352553) : colours.primary,
           foregroundColor: Colors.white,
@@ -173,7 +180,9 @@ class _LoanDeskState extends State<LoanDesk> {
     final remaining = loans
         .where((entry) => entry.loanId != loan.loanId)
         .toList();
-    return await save(remaining);
+    final returned = await save(remaining);
+    if (returned) await removePhoto(loan.photoPath);
+    return returned;
   }
 
   void openScreen(Widget screen) {

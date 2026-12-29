@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/item_heading.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +44,17 @@ class LoanDetails extends StatelessWidget {
           const SizedBox(height: 24),
           Text(loan.overdue ? 'Overdue' : 'Due', style: heading),
           Text(formatTime(context, loan.dueDateTime)),
+          const SizedBox(height: 24),
+          Text('Condition photo', style: heading),
+          if (loan.photoPath == null)
+            const Text('No photo taken')
+          else
+            Image.file(
+              File(loan.photoPath!),
+              semanticLabel: '$item before the loan',
+              errorBuilder: (context, error, stack) =>
+                  const Text('Photo unavailable'),
+            ),
           const SizedBox(height: 30),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
