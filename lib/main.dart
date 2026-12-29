@@ -1,3 +1,4 @@
+import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
 import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/desk_tile.dart';
 import 'package:equipment_loan_v1_starter_app/loan_storage.dart';
@@ -84,6 +85,7 @@ class _LoanDeskState extends State<LoanDesk> {
   bool saving = false;
   bool loadError = false;
   List<Loan> loans = [];
+  Map<String, String> users = {};
 
   @override
   void initState() {
@@ -96,16 +98,38 @@ class _LoanDeskState extends State<LoanDesk> {
     try {
       final database = await LoanStorage.open();
       final savedLoans = database.readLoans();
+      final savedUsers = database.readUsers();
       if (!mounted) return;
       setState(() {
         storage = database;
         loans = savedLoans;
+        users = savedUsers;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         loadError = true;
       });
+    }
+  }
+
+  Future<void> saveUsers(Map<String, String> updated) async {
+    if (storage == null || saving) return;
+    setState(() => saving = true);
+    try {
+      await storage!.saveUsers(updated);
+      if (!mounted) return;
+      setState(() {
+        users.clear();
+        users.addAll(updated);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the users.')),
+      );
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -138,8 +162,30 @@ class _LoanDeskState extends State<LoanDesk> {
 
   Future<void> borrow(String itemId) async {
     if (saving || isOnLoan(itemId)) return;
+    final userId = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Select a user'),
+        children: [
+          if (users.isEmpty) const Text('Add a user first.'),
+          for (final user in users.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, user.key),
+              child: Text('${user.value} · ${user.key}'),
+            ),
+        ],
+      ),
+    );
+    if (userId == null || !mounted) return;
+    final problem = loanProblem(loans, itemId, userId);
+    if (problem != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
     final borrowedDateTime = DateTime.now();
     final loan = Loan(
+      userId: userId,
       itemId: itemId,
       borrowedDateTime: borrowedDateTime,
       dueDateTime: borrowedDateTime.add(const Duration(hours: 48)),
@@ -263,6 +309,25 @@ class _LoanDeskState extends State<LoanDesk> {
                 : '${loans.length} items on loan',
             icon: Icons.schedule,
             onTap: () => openScreen('Active loans', buildLoans()),
+          ),
+          DeskTile(
+            title: 'Users',
+            subtitle: users.length == 1
+                ? '1 registered user'
+                : '${users.length} registered users',
+            icon: Icons.people,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UsersScreen(
+                    users: users,
+                    loans: loans,
+                    onSave: saveUsers,
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
           Card(

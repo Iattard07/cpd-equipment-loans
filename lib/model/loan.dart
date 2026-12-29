@@ -5,6 +5,7 @@ final _uuid = const Uuid();
 class Loan {
   final String loanId;
   final String itemId;
+  final String userId;
   final DateTime borrowedDateTime;
   final DateTime dueDateTime;
 
@@ -13,16 +14,19 @@ class Loan {
     required this.borrowedDateTime,
     required this.dueDateTime,
     required this.itemId,
+    required this.userId,
   });
 
   Loan({
     required this.borrowedDateTime,
     required this.dueDateTime,
     required this.itemId,
+    required this.userId,
   }) : loanId = _uuid.v4();
 
   factory Loan.fromJson(Map<String, dynamic> json) => Loan.load(
     loanId: json['loanId'] as String,
+    userId: json['userId'] as String,
     itemId: json['itemId'] as String,
     borrowedDateTime: DateTime.parse(json['borrowedDateTime'] as String),
     dueDateTime: DateTime.parse(json['dueDateTime'] as String),
@@ -31,7 +35,19 @@ class Loan {
   Map<String, Object> toJson() => {
     'loanId': loanId,
     'itemId': itemId,
+    'userId': userId,
     'borrowedDateTime': borrowedDateTime.toString(),
     'dueDateTime': dueDateTime.toString(),
   };
+}
+
+String? loanProblem(List<Loan> loans, String itemId, String userId) {
+  if (loans.any((loan) => loan.itemId == itemId)) {
+    return 'This item is already on loan.';
+  }
+  // An overdue loan still counts until the item is returned.
+  if (loans.where((loan) => loan.userId == userId).length >= 2) {
+    return 'This user has 2 active loans. Return an item first.';
+  }
+  return null;
 }

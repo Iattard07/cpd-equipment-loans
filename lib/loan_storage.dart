@@ -25,4 +25,12 @@ class LoanStorage {
     final entries = loans.map((loan) => loan.toJson()).toList();
     await box.put('loans', entries);
   }
+
+  Map<String, String> readUsers() {
+    return Map<String, String>.from(box.get('users', defaultValue: {}));
+  }
+
+  Future<void> saveUsers(Map<String, String> users) async {
+    await box.put('users', users);
+  }
 }
