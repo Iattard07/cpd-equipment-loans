@@ -1,11 +1,13 @@
-import 'package:equipment_loan_v1_starter_app/reminders.dart';
-import 'package:equipment_loan_v1_starter_app/widgets/loans_screen.dart';
-import 'package:equipment_loan_v1_starter_app/widgets/catalogue_screen.dart';
-import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
-import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
-import 'package:equipment_loan_v1_starter_app/widgets/desk_tile.dart';
+import 'package:equipment_loan_v1_starter_app/analytics.dart';
+import 'package:equipment_loan_v1_starter_app/firebase_options.dart';
 import 'package:equipment_loan_v1_starter_app/loan_storage.dart';
+import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
+import 'package:equipment_loan_v1_starter_app/reminders.dart';
+import 'package:equipment_loan_v1_starter_app/widgets/catalogue_screen.dart';
+import 'package:equipment_loan_v1_starter_app/widgets/desk_tile.dart';
+import 'package:equipment_loan_v1_starter_app/widgets/loans_screen.dart';
+import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() async {
@@ -15,6 +17,7 @@ void main() async {
   } catch (e) {
     debugPrint('Could not start reminders: $e');
   }
+  await setupAnalytics(DefaultFirebaseOptions.currentPlatform);
   runApp(const MainApp());
 }
 
@@ -179,6 +182,7 @@ class _LoanDeskState extends State<LoanDesk> {
     if (loanProblem(loans, loan.itemId, loan.userId) != null) return false;
     final saved = await save([...loans, loan]);
     if (!saved) return false;
+    await logLoanEvent('equipment_borrowed', loan.itemId);
     try {
       final message = await setReminder(loan, equipment[loan.itemId]!);
       if (message != null) showMessage(message);
@@ -203,6 +207,7 @@ class _LoanDeskState extends State<LoanDesk> {
         .toList();
     final returned = await save(remaining);
     if (returned) {
+      await logLoanEvent('equipment_returned', loan.itemId);
       try {
         await notifications.cancel(id: loan.reminderId);
       } catch (e) {
