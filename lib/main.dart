@@ -1,15 +1,8 @@
+import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
+import 'package:equipment_loan_v1_starter_app/widgets/desk_tile.dart';
 import 'package:equipment_loan_v1_starter_app/loan_storage.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:material_ui/material_ui.dart';
-
-var equipment = <String, String>{
-  'ACM-01': 'Action Camera',
-  'TRI-01': 'Travel tripod',
-  'MIC-01': 'Shure microphone',
-  'LPT-01': 'Dell Laptop',
-  'AUD-01': 'Audio recorder',
-  'GIM-01': 'Handheld gimbal',
-};
 
 void main() {
   runApp(const MainApp());
@@ -86,7 +79,7 @@ class _LoanDeskState extends State<LoanDesk> {
   //switch to generate 200 entries for profiling and testing
   final largeCatalogue = false;
 
-  int screen = 0;
+  Map<String, String> equipment = {};
   LoanStorage? storage;
   bool saving = false;
   bool loadError = false;
@@ -95,13 +88,8 @@ class _LoanDeskState extends State<LoanDesk> {
   @override
   void initState() {
     super.initState();
+    equipment = getEquipment(largeCatalogue);
     load();
-
-    if (largeCatalogue) {
-      equipment.addAll({
-        for (var i = 1; i <= 200; i++) 'KIT-$i': 'Media kit $i',
-      });
-    }
   }
 
   Future<void> load() async {
@@ -157,6 +145,7 @@ class _LoanDeskState extends State<LoanDesk> {
       dueDateTime: borrowedDateTime.add(const Duration(hours: 48)),
     );
     await save([...loans, loan]);
+    if (mounted) Navigator.maybePop(context);
   }
 
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
@@ -164,6 +153,7 @@ class _LoanDeskState extends State<LoanDesk> {
   Future<void> returnLoan(Loan loan) async {
     if (saving) return;
     await save(loans.where((entry) => entry.itemId != loan.itemId).toList());
+    if (mounted) Navigator.maybePop(context);
   }
 
   Widget buildCatalogue() {
@@ -218,6 +208,18 @@ class _LoanDeskState extends State<LoanDesk> {
     );
   }
 
+  void openScreen(String title, Widget screen) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: screen,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loadError) {
@@ -225,25 +227,53 @@ class _LoanDeskState extends State<LoanDesk> {
         body: Center(child: Text('Could not open saved loans.')),
       );
     }
-    final title = screen == 0 ? 'Catalogue' : 'Loans';
+    if (storage == null) {
+      return const Scaffold(body: Center(child: Text('Loading loans...')));
+    }
+
+    final available = equipment.keys.where((id) => !isOnLoan(id)).length;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
-        actions: [
-          Switch(value: widget.darkMode, onChanged: widget.onChangeTheme),
-        ],
+        toolbarHeight: 92,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('MCAST Student House', style: TextStyle(fontSize: 16)),
+            Text(
+              'Equipment loans',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
       ),
-      body: screen == 0 ? buildCatalogue() : buildLoans(),
-
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: screen,
-        onDestinationSelected: (value) => setState(() => screen = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2),
-            label: 'Catalogue',
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          DeskTile(
+            title: 'Catalogue',
+            subtitle: '$available of ${equipment.length} items available',
+            icon: Icons.inventory_2,
+            onTap: () => openScreen('Catalogue', buildCatalogue()),
           ),
-          NavigationDestination(icon: Icon(Icons.schedule), label: 'Loans'),
+          DeskTile(
+            title: 'Active loans',
+            subtitle: loans.length == 1
+                ? '1 item on loan'
+                : '${loans.length} items on loan',
+            icon: Icons.schedule,
+            onTap: () => openScreen('Active loans', buildLoans()),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: SwitchListTile(
+              secondary: const Icon(Icons.dark_mode),
+              title: const Text('Dark mode'),
+              value: widget.darkMode,
+              onChanged: widget.onChangeTheme,
+            ),
+          ),
         ],
       ),
     );
