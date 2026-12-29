@@ -25,12 +25,13 @@ class CatalogueScreen extends StatefulWidget {
 }
 
 class _CatalogueScreenState extends State<CatalogueScreen> {
-  void openItem(String id) async {
+  void openItem(String id, int reminderId) async {
     final borrowed = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => ItemDetails(
           itemId: id,
+          reminderId: reminderId,
           name: widget.equipment[id]!,
           users: widget.users,
           loans: widget.loans,
@@ -57,7 +58,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
             title: item.value,
             subtitle: '${item.key}   ·   ${onLoan ? 'On loan' : 'Available'}',
             icon: equipmentIcons[item.key] ?? Icons.inventory_2,
-            onTap: onLoan ? null : () => openItem(item.key),
+            onTap: onLoan ? null : () => openItem(item.key, index + 1),
           );
         },
       ),

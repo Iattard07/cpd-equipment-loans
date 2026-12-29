@@ -9,6 +9,7 @@ class Loan {
   final String itemId;
   final String userId;
   final String? photoPath;
+  final int reminderId;
   final DateTime borrowedDateTime;
   final DateTime dueDateTime;
 
@@ -22,6 +23,7 @@ class Loan {
     required this.dueDateTime,
     required this.itemId,
     required this.userId,
+    required this.reminderId,
     this.photoPath,
   });
 
@@ -30,6 +32,7 @@ class Loan {
     required this.dueDateTime,
     required this.itemId,
     required this.userId,
+    required this.reminderId,
     this.photoPath,
   }) : loanId = _uuid.v4();
 
@@ -38,6 +41,7 @@ class Loan {
         photoPath: json['photoName'] == null
             ? null
             : "$directory/${json['photoName']}",
+        reminderId: json['reminderId'] as int,
         loanId: json['loanId'] as String,
         userId: json['userId'] as String,
         itemId: json['itemId'] as String,
@@ -47,6 +51,7 @@ class Loan {
 
   Map<String, Object> toJson() => {
     'loanId': loanId,
+    'reminderId': reminderId,
     if (photoPath != null) 'photoName': photoPath!.split('/').last,
     'itemId': itemId,
     'userId': userId,

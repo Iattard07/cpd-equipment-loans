@@ -1,3 +1,4 @@
+import 'package:equipment_loan_v1_starter_app/reminders.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/loans_screen.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/catalogue_screen.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
@@ -7,7 +8,13 @@ import 'package:equipment_loan_v1_starter_app/loan_storage.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await setupReminders();
+  } catch (e) {
+    debugPrint('Could not start reminders: $e');
+  }
   runApp(const MainApp());
 }
 
@@ -170,7 +177,21 @@ class _LoanDeskState extends State<LoanDesk> {
   Future<bool> borrow(Loan loan) async {
     if (!users.containsKey(loan.userId)) return false;
     if (loanProblem(loans, loan.itemId, loan.userId) != null) return false;
-    return await save([...loans, loan]);
+    final saved = await save([...loans, loan]);
+    if (!saved) return false;
+    try {
+      final message = await setReminder(loan, equipment[loan.itemId]!);
+      if (message != null) showMessage(message);
+    } catch (e) {
+      showMessage('Loan saved. Could not schedule the reminder.');
+    }
+    return true;
+  }
+
+  void showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
@@ -181,7 +202,14 @@ class _LoanDeskState extends State<LoanDesk> {
         .where((entry) => entry.loanId != loan.loanId)
         .toList();
     final returned = await save(remaining);
-    if (returned) await removePhoto(loan.photoPath);
+    if (returned) {
+      try {
+        await notifications.cancel(id: loan.reminderId);
+      } catch (e) {
+        showMessage('Item returned. Could not cancel its reminder.');
+      }
+      await removePhoto(loan.photoPath);
+    }
     return returned;
   }
 

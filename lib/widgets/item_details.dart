@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 class ItemDetails extends StatefulWidget {
   final String itemId;
+  final int reminderId;
   final String name;
   final Map<String, String> users;
   final List<Loan> loans;
@@ -18,6 +19,7 @@ class ItemDetails extends StatefulWidget {
   const ItemDetails({
     super.key,
     required this.itemId,
+    required this.reminderId,
     required this.name,
     required this.users,
     required this.loans,
@@ -98,6 +100,7 @@ class _ItemDetailsState extends State<ItemDetails> {
     final loan = Loan(
       itemId: widget.itemId,
       photoPath: savedPhoto?.path,
+      reminderId: widget.reminderId,
       userId: userId!,
       borrowedDateTime: now,
       dueDateTime: now.add(const Duration(hours: 48)),
