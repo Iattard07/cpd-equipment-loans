@@ -57,16 +57,18 @@ class _ItemDetailsState extends State<ItemDetails> {
         photo = File(image.path);
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         showMessage(
           'Could not take a photo. Check the camera permission and battery.',
         );
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
   }
 
   void showMessage(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }

@@ -56,6 +56,7 @@ class _UserFormState extends State<UserForm> {
   }
 
   void showMessage(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
