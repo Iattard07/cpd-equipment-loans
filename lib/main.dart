@@ -15,26 +15,66 @@ void main() {
   runApp(const MainApp());
 }
 
-class MainApp extends StatelessWidget {
+class MainApp extends StatefulWidget {
   const MainApp({super.key});
 
   @override
+  State<MainApp> createState() {
+    return _MainAppState();
+  }
+}
+
+class _MainAppState extends State<MainApp> {
+  bool darkMode = false;
+
+  void changeTheme(bool value) {
+    setState(() {
+      darkMode = value;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final colours =
+        ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: darkMode ? Brightness.dark : Brightness.light,
+        ).copyWith(
+          primary: darkMode ? const Color(0xffcebaff) : const Color(0xff60419a),
+          primaryContainer: darkMode
+              ? const Color(0xff3b3054)
+              : const Color(0xffece5ff),
+          surface: darkMode ? const Color(0xff16131d) : const Color(0xfffaf8fe),
+          surfaceContainerLow: darkMode
+              ? const Color(0xff231f2b)
+              : Colors.white,
+        );
+
     return MaterialApp(
       title: 'MCAST Equipment Loan Administration',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: Colors.deepPurple,
-        brightness:
-            Brightness.dark, // dark theme base on the colour seed deepPurple
+        colorScheme: colours,
+        appBarTheme: AppBarThemeData(
+          backgroundColor: darkMode ? const Color(0xff352553) : colours.primary,
+          foregroundColor: Colors.white,
+          centerTitle: false,
+        ),
       ),
-      home: LoanDesk(),
+      home: LoanDesk(darkMode: darkMode, onChangeTheme: changeTheme),
     );
   }
 }
 
 class LoanDesk extends StatefulWidget {
-  const LoanDesk({super.key});
+  final bool darkMode;
+  final void Function(bool value) onChangeTheme;
+
+  const LoanDesk({
+    super.key,
+    required this.darkMode,
+    required this.onChangeTheme,
+  });
 
   @override
   State<LoanDesk> createState() {
@@ -185,7 +225,12 @@ class _LoanDeskState extends State<LoanDesk> {
   Widget build(BuildContext context) {
     final title = screen == 0 ? 'Catalogue' : 'Loans';
     return Scaffold(
-      appBar: AppBar(title: Text('$title · Version 1')),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          Switch(value: widget.darkMode, onChanged: widget.onChangeTheme),
+        ],
+      ),
       body: screen == 0 ? buildCatalogue() : buildLoans(),
 
       bottomNavigationBar: NavigationBar(
