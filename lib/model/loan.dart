@@ -9,6 +9,10 @@ class Loan {
   final DateTime borrowedDateTime;
   final DateTime dueDateTime;
 
+  bool get overdue {
+    return dueDateTime.isBefore(DateTime.now());
+  }
+
   Loan.load({
     required this.loanId,
     required this.borrowedDateTime,

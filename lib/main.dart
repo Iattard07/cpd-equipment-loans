@@ -1,3 +1,4 @@
+import 'package:equipment_loan_v1_starter_app/widgets/loans_screen.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/catalogue_screen.dart';
 import 'package:equipment_loan_v1_starter_app/widgets/users_screen.dart';
 import 'package:equipment_loan_v1_starter_app/model/equipment.dart';
@@ -167,45 +168,17 @@ class _LoanDeskState extends State<LoanDesk> {
 
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
 
-  Future<void> returnLoan(Loan loan) async {
+  Future<bool> returnLoan(Loan loan) async {
+    if (saving || !loans.contains(loan)) return false;
+    final remaining = loans
+        .where((entry) => entry.loanId != loan.loanId)
+        .toList();
+    return await save(remaining);
+  }
+
+  void openScreen(Widget screen) {
     if (saving) return;
-    await save(loans.where((entry) => entry.itemId != loan.itemId).toList());
-    if (mounted) Navigator.maybePop(context);
-  }
-
-  Widget buildLoans() {
-    // Convert the map entries to a list once before building
-
-    if (loans.isEmpty) return const Center(child: Text('No active loans'));
-    return ListView.builder(
-      itemCount: loans.length,
-      padding: const EdgeInsets.all(12),
-      itemBuilder: (context, index) {
-        var loan = loans[index];
-        return Card(
-          child: ListTile(
-            title: Text(equipment[loan.itemId] ?? loan.itemId),
-            subtitle: Text('Due ${formatDueTime(loan.dueDateTime)}'),
-            trailing: TextButton(
-              onPressed: saving ? null : () => returnLoan(loan),
-              child: const Text('Return'),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void openScreen(String title, Widget screen) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(title: Text(title)),
-          body: screen,
-        ),
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
   }
 
   @override
@@ -242,19 +215,14 @@ class _LoanDeskState extends State<LoanDesk> {
             title: 'Catalogue',
             subtitle: '$available of ${equipment.length} items available',
             icon: Icons.inventory_2,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CatalogueScreen(
-                    equipment: equipment,
-                    users: users,
-                    loans: loans,
-                    onBorrow: borrow,
-                  ),
-                ),
-              );
-            },
+            onTap: () => openScreen(
+              CatalogueScreen(
+                equipment: equipment,
+                users: users,
+                loans: loans,
+                onBorrow: borrow,
+              ),
+            ),
           ),
           DeskTile(
             title: 'Active loans',
@@ -262,7 +230,14 @@ class _LoanDeskState extends State<LoanDesk> {
                 ? '1 item on loan'
                 : '${loans.length} items on loan',
             icon: Icons.schedule,
-            onTap: () => openScreen('Active loans', buildLoans()),
+            onTap: () => openScreen(
+              LoansScreen(
+                equipment: equipment,
+                users: users,
+                loans: loans,
+                onReturn: returnLoan,
+              ),
+            ),
           ),
           DeskTile(
             title: 'Users',
@@ -270,18 +245,9 @@ class _LoanDeskState extends State<LoanDesk> {
                 ? '1 registered user'
                 : '${users.length} registered users',
             icon: Icons.people,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => UsersScreen(
-                    users: users,
-                    loans: loans,
-                    onSave: saveUsers,
-                  ),
-                ),
-              );
-            },
+            onTap: () => openScreen(
+              UsersScreen(users: users, loans: loans, onSave: saveUsers),
+            ),
           ),
           const SizedBox(height: 12),
           Card(
@@ -296,12 +262,5 @@ class _LoanDeskState extends State<LoanDesk> {
         ],
       ),
     );
-  }
-
-  String formatDueTime(DateTime dt) {
-    final formats = MaterialLocalizations.of(context);
-    final date = formats.formatMediumDate(dt);
-    final time = formats.formatTimeOfDay(TimeOfDay.fromDateTime(dt));
-    return '$date at $time';
   }
 }
