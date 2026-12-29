@@ -1,4 +1,4 @@
-import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart';
+import 'package:equipment_loan_v1_starter_app/loan_storage.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,11 +84,12 @@ class LoanDesk extends StatefulWidget {
 
 class _LoanDeskState extends State<LoanDesk> {
   //switch to generate 200 entries for profiling and testing
-  var largeCatalogue = true;
+  final largeCatalogue = false;
 
   int screen = 0;
-  JSONLoadSave? jsonLoadSave;
+  LoanStorage? storage;
   bool saving = false;
+  bool loadError = false;
   List<Loan> loans = [];
 
   @override
@@ -105,40 +106,36 @@ class _LoanDeskState extends State<LoanDesk> {
 
   Future<void> load() async {
     try {
-      final openedJSON = await JSONLoadSave.open();
-      final savedLoans = await openedJSON.read();
+      final database = await LoanStorage.open();
+      final savedLoans = database.readLoans();
       if (!mounted) return;
       setState(() {
-        jsonLoadSave = openedJSON;
-        print(savedLoans);
+        storage = database;
         loans = savedLoans;
       });
     } catch (e) {
-      print('Error saving loans: $e');
-
       if (!mounted) return;
-      //setState(() => loadError = 'Could not open saved loans.');
+      setState(() {
+        loadError = true;
+      });
     }
   }
 
   Future<void> save(List<Loan> updated) async {
-    if (jsonLoadSave == null || saving) return;
+    if (storage == null || saving) return;
 
     setState(() => saving = true);
 
     try {
-      await jsonLoadSave!.write(updated);
+      await storage!.saveLoans(updated);
 
       if (!mounted) return;
 
       setState(() {
-        loans = updated;
+        loans.clear();
+        loans.addAll(updated);
       });
-
-      print('Successfully saved ${loans.length} loans');
     } catch (e) {
-      print('Error saving loans: $e');
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -152,7 +149,7 @@ class _LoanDeskState extends State<LoanDesk> {
   }
 
   Future<void> borrow(String itemId) async {
-    // if (saving || isOnLoan(itemId)) return;
+    if (saving || isOnLoan(itemId)) return;
     final borrowedDateTime = DateTime.now();
     final loan = Loan(
       itemId: itemId,
@@ -187,7 +184,7 @@ class _LoanDeskState extends State<LoanDesk> {
             ),
 
             trailing: TextButton(
-              onPressed: saving || jsonLoadSave == null || isOnLoan(item.key)
+              onPressed: saving || storage == null || isOnLoan(item.key)
                   ? null
                   : () => borrow(item.key),
               child: const Text('Borrow'),
@@ -223,6 +220,11 @@ class _LoanDeskState extends State<LoanDesk> {
 
   @override
   Widget build(BuildContext context) {
+    if (loadError) {
+      return const Scaffold(
+        body: Center(child: Text('Could not open saved loans.')),
+      );
+    }
     final title = screen == 0 ? 'Catalogue' : 'Loans';
     return Scaffold(
       appBar: AppBar(
