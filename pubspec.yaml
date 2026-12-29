@@ -27,3 +27,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Carlito
+      fonts:
+        - asset: assets/fonts/Carlito_400Regular.ttf
+        - asset: assets/fonts/Carlito_700Bold.ttf
+          weight: 700

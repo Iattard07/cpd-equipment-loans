@@ -61,6 +61,8 @@ class _MainAppState extends State<MainApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: colours,
+        fontFamily: 'Calibri',
+        fontFamilyFallback: const ['Carlito', 'Segoe UI', 'Arial', 'sans-serif'],
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: colours.primary,
