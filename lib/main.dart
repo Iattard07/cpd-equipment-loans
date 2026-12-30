@@ -43,18 +43,31 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     final colours =
         ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
+          seedColor: const Color(0xff006d65),
           brightness: darkMode ? Brightness.dark : Brightness.light,
         ).copyWith(
-          primary: darkMode ? const Color(0xffcebaff) : const Color(0xff60419a),
+          primary: darkMode ? const Color(0xff72dfca) : const Color(0xff006d65),
+          onPrimary: darkMode ? const Color(0xff063b35) : Colors.white,
           primaryContainer: darkMode
-              ? const Color(0xff3b3054)
-              : const Color(0xffece5ff),
-          surface: darkMode ? const Color(0xff16131d) : const Color(0xfffaf8fe),
+              ? const Color(0xff163f40)
+              : const Color(0xffd7f3ed),
+          surface: darkMode ? const Color(0xff0c1923) : const Color(0xfff1f6f9),
           surfaceContainerLow: darkMode
-              ? const Color(0xff231f2b)
+              ? const Color(0xff172a36)
               : Colors.white,
+          onSurface: darkMode
+              ? const Color(0xffedf6fb)
+              : const Color(0xff152f42),
+          onSurfaceVariant: darkMode
+              ? const Color(0xffbfd1dc)
+              : const Color(0xff486070),
+          outlineVariant: darkMode
+              ? const Color(0xff304854)
+              : const Color(0xffd6e3ea),
         );
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
 
     return MaterialApp(
       title: 'MCAST Equipment Loan Administration',
@@ -62,16 +75,43 @@ class _MainAppState extends State<MainApp> {
       theme: ThemeData(
         colorScheme: colours,
         fontFamily: 'Calibri',
-        fontFamilyFallback: const ['Carlito', 'Segoe UI', 'Arial', 'sans-serif'],
+        fontFamilyFallback: const [
+          'Carlito',
+          'Segoe UI',
+          'Arial',
+          'sans-serif',
+        ],
+        textTheme: const TextTheme(
+          titleLarge: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+          titleMedium: TextStyle(fontSize: 17),
+          labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: colours.outlineVariant),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            shape: buttonShape,
+            side: BorderSide(color: colours.primary),
+          ),
+        ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: colours.primary,
             foregroundColor: colours.onPrimary,
+            shape: buttonShape,
+            elevation: 0,
             minimumSize: const Size(0, 48),
           ),
         ),
         appBarTheme: AppBarThemeData(
-          backgroundColor: darkMode ? const Color(0xff352553) : colours.primary,
+          backgroundColor: darkMode
+              ? const Color(0xff112d40)
+              : const Color(0xff153955),
           foregroundColor: Colors.white,
           centerTitle: false,
         ),
@@ -244,7 +284,14 @@ class _LoanDeskState extends State<LoanDesk> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('MCAST Student House', style: TextStyle(fontSize: 16)),
+            Text(
+              'MCAST Student House',
+              style: TextStyle(
+                fontSize: 16,
+                color: Color(0xffc7e4f2),
+                letterSpacing: 0.4,
+              ),
+            ),
             Text(
               'Equipment loans',
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
