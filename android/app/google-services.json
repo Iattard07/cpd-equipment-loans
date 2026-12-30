@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "904367246017",
+    "project_id": "cpd-equipment-loans",
+    "storage_bucket": "cpd-equipment-loans.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:904367246017:android:b384f9a533bab6c6336240",
+        "android_client_info": {
+          "package_name": "com.example.equipmentloans"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAV3oKq9DbRE52EHXpmJXukQ9qmKJDM0cM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
